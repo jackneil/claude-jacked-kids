@@ -16,7 +16,7 @@ window.APPS = [
     id: "sample-list",
     name: "My List",
     emoji: "📝",
-    description: "Type things in and check them off — it remembers them!",
+    description: "Type things in and check them off. It remembers them!",
     madeByKid: false,                       // true for apps the kid dreamed up
     path: "apps/sample-list/index.html"
   }

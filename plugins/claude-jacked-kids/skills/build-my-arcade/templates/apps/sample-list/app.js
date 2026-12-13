@@ -36,7 +36,7 @@
       saveNote.textContent = "💾 Saved! It'll be here next time.";
     } else {
       saveNote.className = "save-note warn";
-      saveNote.textContent = "⚠️ Couldn't save here — ask a grown-up to open this with the play-server so it remembers.";
+      saveNote.textContent = "⚠️ Couldn't save here. Ask a grown-up to open this with the play-server so it remembers.";
     }
   }
 

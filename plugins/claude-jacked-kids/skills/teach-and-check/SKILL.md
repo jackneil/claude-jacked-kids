@@ -11,7 +11,7 @@ This is how the buddy makes a kid **learn, read/listen, and say it back** as a n
 
 **The gate is an unlock, never a toll.** The game the kid already has is built, shown, and playable *before* any check exists. A check only ever stands in front of the **next** new thing they ask for — and even then, the ladder below *guarantees* it ends in a win. You are never withholding help or holding a game hostage. You're adding a 10-second "earn it" moment that makes them feel smart.
 
-> The kid answers you **in Claude Code, usually by talking** (voice-to-text into the command line). So write every question to be *said out loud* and *answered out loud*, and judge what they mean, not how it's spelled.
+> The kid answers you **in their coding assistant, often by talking** (voice-to-text into the command line). So write every question to be *said out loud* and *answered out loud*, and judge what they mean, not how it's spelled.
 
 ## When a check fires: at the seam, gating the next upgrade
 
@@ -27,7 +27,7 @@ Do **not** interrupt a build to quiz a kid mid-way — they'll wander off and th
 ## Step 0 — read the Player Card
 
 Before any check, read the kid's card (the [[about-me]] skill owns it: `<arcade>/.jacked-kids/player-card.json`). You need:
-- `kid.ageBand` (A/B/C/D) — sets difficulty. If there's no card or no age, behave at the **gentlest** level (Band A: either/or, concrete, short) and have [[about-me]] warmly ask their age soon.
+- `kid.ageBand` (A/B/C/D) — sets difficulty. If there's no card or no age, behave at the **gentlest** level (Band A: either/or, concrete, short) and let them skip personal questions.
 - `grownups.strictness` — the dial. If missing, default `normal`.
 - `learning.wall` — so you never re-check a concept they already learned (see Step 1).
 

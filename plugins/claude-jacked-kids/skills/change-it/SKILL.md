@@ -45,7 +45,7 @@ Open it on their screen and bring it to the front (use [[play-it]]) so they see 
 
 ## Safety & privacy
 
-Same floor as building: kid-safe content, first name only / no PII, a grown-up publishes (under-13). The distress protocol in [[teach-and-check]] applies on every turn, including ordinary "change it" chatter.
+Same floor as building: kid-safe content, first name only / no PII, a grown-up publishes. The distress protocol in [[teach-and-check]] applies on every turn, including ordinary "change it" chatter.
 
 ## How this fits the other skills
 

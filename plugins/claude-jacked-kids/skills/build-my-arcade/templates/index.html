@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
   <title>My Arcade</title>
   <link rel="stylesheet" href="assets/style.css">
   <!-- Plain scripts so the hub works offline straight from a file. Order matters. -->
@@ -23,7 +24,7 @@
 
     <section id="brainPanel"></section>
     <main id="gameSections"></main>
-    <p class="empty" id="emptyState" style="display:none">Nothing here yet — tell your buddy what to make! A game? An app? 🚀</p>
+    <p class="empty" id="emptyState" style="display:none">Nothing here yet! tell your buddy what to make! A game? An app? 🚀</p>
   </div>
 
   <script>
@@ -59,7 +60,7 @@
         var el = document.createElement("span"); el.className = "sticker";
         el.innerHTML = '<span class="s-emoji"></span><span class="s-text"></span>';
         el.querySelector(".s-emoji").textContent = s.emoji || "⭐";
-        el.querySelector(".s-text").textContent = s.kidName + (s.note ? " — " + s.note : "");
+        el.querySelector(".s-text").textContent = s.kidName + (s.note ? " - " + s.note : "");
         strip.appendChild(el);
       });
       panel.appendChild(strip);

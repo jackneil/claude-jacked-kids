@@ -15,8 +15,10 @@ The kid wants to **see and play**, not read about it. This skill opens their cre
 
 ## How to open it — two modes, same files
 
-1. **While building together (preferred): the play-server.** Run the zero-dependency `dev-server.js` in the background (`node dev-server.js`), then open the printed `http://localhost:PORT`. It **auto-reloads the open tab the instant you edit a file** — same tab, brought to the front, no refresh button, no pile of new tabs. This is what makes "make it jump higher" update live in front of the kid.
+1. **While building together (preferred): the play-server.** Run the zero-dependency `dev-server.js` in the background (`node dev-server.js`), then open the printed `http://127.0.0.1:PORT`. It **auto-reloads the open tab the instant you edit a file** — same tab, brought to the front, no refresh button, no pile of new tabs. This is what makes "make it jump higher" update live in front of the kid.
 2. **Just playing, offline:** double-click `index.html` (open the `file://` path). No server needed. Use this when the kid is done building, or offline (car, plane).
+
+Keep the original address for existing saves. If the family previously used `http://localhost:8123`, keep using that address. Switching hosts or ports changes browser storage.
 
 **Pick the mode by need:** anything that needs `fetch`, ES modules, or loaded media must use the play-server (`file://` blocks those); a plain offline game/app can use either. If you're already building with the dev-server running, just keep using it.
 
@@ -34,7 +36,7 @@ The kid wants to **see and play**, not read about it. This skill opens their cre
 ## Honest notes
 
 - The dev-server is **build-time only** — never deployed, not needed to just play. To put a creation online for friends, that's [[put-it-online]] (a grown-up step).
-- Node is already present (Claude Code runs on it), so the play-server needs no install.
+- The preview requires Node.js and the adjacent public-file.js helper, so the play-server needs no install.
 
 ## How this fits the other skills
 

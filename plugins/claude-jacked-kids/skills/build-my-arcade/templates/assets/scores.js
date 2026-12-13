@@ -6,7 +6,10 @@
 //      window.ArcadeScores.setHigh("my-game", 1200)  -> true if it's a new best
 // ===========================================================================
 window.ArcadeScores = {
-  _key: function (id) { return "arcade:highscore:" + id; },
+  _key: function (id) {
+    var prefix = window.ARCADE && window.ARCADE.saveId ? window.ARCADE.saveId + ":" : "";
+    return prefix + "arcade:highscore:" + id;
+  },
 
   getHigh: function (id) {
     try { return parseInt(localStorage.getItem(this._key(id)), 10) || 0; }

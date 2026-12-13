@@ -18,7 +18,10 @@
 //  that info here, local, by construction.
 // ===========================================================================
 window.AppStore = {
-  _key: function (appId) { return "appdata:" + appId; },
+  _key: function (appId) {
+    var prefix = window.ARCADE && window.ARCADE.saveId ? window.ARCADE.saveId + ":" : "";
+    return prefix + "appdata:" + appId;
+  },
 
   // Load this app's saved data. Returns `fallback` (default null) if there's
   // nothing saved yet or storage is unavailable.

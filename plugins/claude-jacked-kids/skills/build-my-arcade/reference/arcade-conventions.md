@@ -12,7 +12,7 @@ The arcade must open by double-clicking `index.html` with **no server and no int
 - **Persistence is `localStorage` / `IndexedDB`**, never a file the game writes.
 - **No build step, no `npm install`** for Tier 1. Engines are *vendored* files, not packages.
 
-If a game genuinely needs `fetch`, modules, or loaded media that `file://` blocks, run it through `dev-server.js` (or `python3 -m http.server`) — still fully offline, just localhost. Note in the game that it "needs the play-server."
+If a game genuinely needs `fetch`, modules, or loaded media that `file://` blocks, run it through `dev-server.js` — still fully offline, just localhost. Note in the game that it "needs the play-server."
 
 ## `arcade.config.js` — the one branding knob
 
@@ -136,9 +136,9 @@ It's `null` until the kid has learned something. **It is personalization (has th
 
 ## `dev-server.js` — the live building loop
 
-A zero-dependency Node server (copy from `templates/`). Run it in the background while building with the kid: `node dev-server.js` → open the printed `http://localhost:PORT`. It serves the arcade and **auto-reloads the open tab whenever you edit a file** (via Server-Sent Events; it injects a tiny reload snippet into served HTML). It is **build-time only** — never deployed, and not needed to just play (double-click `index.html`). Node is already present (Claude Code runs on it).
+A zero-dependency Node server (copy from `templates/`). Run it in the background while building with the kid: `node dev-server.js` → open the printed `http://127.0.0.1:PORT`. It serves the arcade and **auto-reloads the open tab whenever you edit a file** (via Server-Sent Events; it injects a tiny reload snippet into served HTML). It is **build-time only** — never deployed, and not needed to just play (double-click `index.html`). The preview requires Node.js and the adjacent public-file.js helper.
 
-For **deploying** the arcade (Tier 2), use the separate **`server.js`** (also in `templates/`) — a plain static server that reads `PORT` from the env, with **no** live-reload. Never deploy `dev-server.js`.
+For **deploying** the arcade (Tier 2), use the separate **`server.js`** with **`public-file.js`** (also in `templates/`) — a plain static server that reads `PORT` from the env, with **no** live-reload. Never deploy `dev-server.js`.
 
 ## The `.gitignore` (create with the arcade)
 
@@ -154,7 +154,7 @@ node_modules/
 
 ## Deploy scrub (Tier 2)
 
-Before any deploy/publish, produce the served copy WITHOUT `.jacked-kids/`, `app-data/`, and `dev-server.js`; **overwrite `assets/brain-wall.js` with its null stub (`window.BRAIN_WALL = null;`) rather than deleting it** — deleting leaves the hub's `<script src="assets/brain-wall.js">` 404ing; and set `arcade.config.js` `owner` to a generic value (or drop the greeting). Serve with `server.js` (never `dev-server.js`). A first name is the most that may ever appear publicly, and prefer none. Use the [[put-it-online]] skill, which runs this scrub and gates publishing to a grown-up. (`put-it-online` may delegate the actual hosting to [[deploy-to-railway]], an external skill that might not be installed — if it isn't, do the scrub by hand and check `git status` before any push.)
+Before any deploy/publish, produce the served copy WITHOUT `.jacked-kids/`, `app-data/`, and `dev-server.js`; **overwrite `assets/brain-wall.js` with its null stub (`window.BRAIN_WALL = null;`) rather than deleting it** — deleting leaves the hub's `<script src="assets/brain-wall.js">` 404ing; and set `arcade.config.js` `owner` to a generic value (or drop the greeting). Serve with `server.js` and `public-file.js` (never `dev-server.js`). A first name is the most that may ever appear publicly, and prefer none. Use the [[put-it-online]] skill, which runs this scrub and gates publishing to a grown-up. (`put-it-online` may delegate the actual hosting to [[deploy-to-railway]], an external skill that might not be installed — if it isn't, do the scrub by hand and check `git status` before any push.)
 
 ---
 
@@ -168,6 +168,6 @@ When a grown-up wants logins + cloud leaderboards + cross-device save, don't reb
 4. **Empty the starter games:** clear `VALID_APP_IDS` in `packages/db/src/schema/app-progress.ts` (and the matching progress schemas / extractors) so the new arcade starts fresh.
 5. **Re-point** the GitHub repo + Railway project to the family's own; genericize the "Hank/age 9/trucks" persona text in README/ARCHITECTURE/CLAUDE.
 6. **Deploy** with [[deploy-to-railway]]: a web service (the Docker image) + a Postgres service (`DATABASE_URL`), Google OAuth + email/password, the generic `app_progress` table for per-kid save, the leaderboard-extractor pattern for scores.
-7. Keep the kid-safety rules: under-13 publishing stays grown-up-gated, leaderboards use auto-generated handles (never real names), Player Card stays local and out of git.
+7. Keep the kid-safety rules: publishing stays grown-up-gated, leaderboards use auto-generated handles (never real names), Player Card stays local and out of git.
 
 The reusable core worth keeping from the source: the self-contained game-module pattern, metadata-file discovery, the generic single-table `app_progress` design, and the `useAuthSync` local↔server merge. Everything else (which games exist, branding, repo/Railway identity) is per-family and must be parameterized.

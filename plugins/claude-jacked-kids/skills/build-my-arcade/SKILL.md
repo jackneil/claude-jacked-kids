@@ -28,7 +28,7 @@ When a kid is in an empty folder and wants to start making things, this is the r
 A kid might be in a car, on a plane, or just offline. So:
 - **No CDN, no internet, no `npm install`, no build step.** Everything the arcade needs is a local file.
 - The hub and games **open straight from the file** (double-click `index.html`) — so use file-safe patterns: load data with classic `<script src="...">` (a JS file that sets a global), **never** `fetch()` of a local JSON (browsers block that on `file://`). Navigate with plain `<a href>` links. Use `localStorage` for scores (works offline).
-- If a game ever genuinely needs `fetch`, modules, or loaded assets that the browser blocks on `file://`, tell the kid's grown-up the one-line way to run it locally: `python3 -m http.server` in the arcade folder, then open the printed address. Still 100% offline (just localhost) — no internet.
+- If a game needs a server, use the bundled preview with Node.js. Never serve the whole folder.
 - For richer games (sprites, physics), you may **vendor** a 2D game engine (e.g. Kaboom/KAPLAY) by downloading its single JS file into `vendor/` **once** while online, then loading it with `<script src="../../vendor/kaboom.js">`. After that one download it works offline forever. The *default* sample game uses **no engine at all** (pure canvas), so the arcade is playable the instant it's built, even with zero internet.
 
 ### How powerful can the games be? (static is not a ceiling)
@@ -59,6 +59,7 @@ While you build *with* the kid, run the zero-dependency **`dev-server.js`** (fro
   index.html              # the hub (opens offline) — shows games AND apps
   CLAUDE.md               # project file the buddy writes: tone + layout + which-skill-when + safety floor
   arcade.config.js        # the ONE branding knob (name, owner, emoji, theme colors)
+  public-file.js          # copy beside either server to limit which files can be served
   dev-server.js           # (build-time only) zero-dep live-reload server; NOT needed to just play
   assets/
     style.css             # the look
@@ -81,7 +82,7 @@ Copy the starter files from this skill's `templates/` folder and customize them 
 
 ### Build steps
 
-1. **Get excited and learn who they are.** Use the [[about-me]] skill: warmly get their first name + age + a few interests, which creates the Player Card in `.jacked-kids/`. (Age sets how you talk and how tricky the learning checks are.)
+1. **Get excited and learn who they are.** Use the [[about-me]] skill: offer to save a nickname, age and interests if they want the Player Card in `.jacked-kids/`. (Age sets how you talk and how tricky the learning checks are.)
 2. **Name the arcade with them.** "What should we call your arcade? 'Sam's Game Zone'? 'Dino Land'?" Put the name, their first name, a favorite emoji, and a color they like into `arcade.config.js`. That one file rebrands the whole hub.
 3. **Lay down the structure** from `templates/` — the hub, `arcade.config.js`, `assets/` (including `apps-manifest.js` and `store.js`), an empty `games/`, an empty `apps/`, the `.gitignore` (which **must** ignore `.jacked-kids/`). Then **write the project `CLAUDE.md`** per [[reference/project-claude-md]] (merge, never clobber). *(If the kid already has an older games-only arcade, run the idempotent retrofit in [[reference/arcade-conventions]] instead of laying down a fresh one.)*
 4. **Build their first creation** — a game with the [[make-a-game]] flow, or an app/tool with the [[make-an-app]] flow, matching what they asked for (if those skills aren't available yet, build a complete self-contained island following [[reference/arcade-conventions]]). Add it to the matching manifest (`games-manifest.js` or `apps-manifest.js`) so the hub shows it. Teach a concept with a Brain Boost the way [[teach-and-check]] says (remember: the **first** creation in a conversation gets no check — let them just see it appear).
@@ -98,9 +99,9 @@ Copy the starter files from this skill's `templates/` folder and customize them 
 
 ## Tier 2 — put the arcade on the web (grown-up opt-in)
 
-Only when a grown-up wants friends to be able to play online. Publishing is a grown-up step (under-13 needs a grown-up; 13+ can do it themselves).
+Only when a grown-up wants friends to be able to play online. Publishing is a grown-up step.
 
-- Use the [[deploy-to-railway]] skill. The arcade is **static**, so serve it with the tiny zero-dependency **`server.js`** in `templates/` (a plain static server that reads `PORT` from the env — *not* `dev-server.js`, which is build-time live-reload only) — no framework, no database for Tier 2.
+- Use the [[deploy-to-railway]] skill. The arcade is **static**, so serve it with the tiny zero-dependency **`server.js`** and **`public-file.js`** in `templates/` (a plain static server that reads `PORT` from the env — *not* `dev-server.js`, which is build-time live-reload only) — no framework, no database for Tier 2.
 - **Before anything is pushed:** scrub all personalization and private data — exclude `.jacked-kids/` entirely, **overwrite `assets/brain-wall.js` with its null stub** (`window.BRAIN_WALL = null;` — don't delete it, or the hub's `<script>` 404s), set `arcade.config.js` `owner` to a generic value, and scan for anything that could identify or locate the kid. A first name is the most that should ever appear, and even that, prefer not to.
 - Set up auto-deploy on push if the grown-up wants it, exactly as [[deploy-to-railway]] describes.
 - The games still run offline locally — deploying just adds an online copy.

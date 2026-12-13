@@ -52,7 +52,7 @@ apps/<id>/
 The app must open by double-clicking `index.html` with **no server and no internet**:
 - Load data with `<script src>` that sets a global, **never** `fetch()` of a local file. Classic scripts, no ES modules for the core. Navigate with plain `<a href>`.
 - Persistence is `localStorage` (via `AppStore`) or `IndexedDB` — never a file the app writes.
-- If the app genuinely needs `fetch`, modules, or loaded media, run it through the `dev-server.js` (or `python3 -m http.server`) — still fully offline, just localhost — and note in the app that it "needs the play-server."
+- If the app genuinely needs `fetch`, modules, or loaded media, run it through the `dev-server.js` — still fully offline, just localhost — and note in the app that it "needs the play-server."
 
 How powerful can an app be? As powerful as the web: real `<canvas>` for a drawing toy, the Web Audio API for sounds, `<input>`/`<form>` for typing, `Date` for countdowns and clocks, `IndexedDB` for a big local database. Build big.
 
@@ -88,7 +88,7 @@ Run [[teach-and-check]] exactly as it says — it works for apps the same as gam
 - **Content stays kid-safe.** Same cartoony, age-right rule as games.
 - **First name is the most identifying thing that may ever appear** — never a last name, address, school, phone, email, or photos, in anything stored or shown.
 - **Apps that hold personal info stay local.** A tracker, journal, or chore chart keeps its data in `localStorage` on the kid's own machine by construction (`AppStore` never writes a committed file and nothing deploys it). If an app genuinely must persist a *file* (rare), write it under the gitignored `app-data/` folder — never a committed path. Don't hardcode the kid's real info into the app's code, either.
-- **Publishing is a grown-up step** (under-13). Before anything goes online, [[put-it-online]] scrubs identifying info and excludes private data. Default to running locally.
+- **Publishing is a grown-up step**. Before anything goes online, [[put-it-online]] scrubs identifying info and excludes private data. Default to running locally.
 - **If the kid ever says something worrying** (being hurt, scared, "nobody loves me"), the distress protocol comes first — stop, stay calm, believe them, don't interrogate, point them to a grown-up they trust, store nothing. It applies on every turn (see [[teach-and-check]] and the persona), not just during a learning check.
 
 ## How this fits the other skills

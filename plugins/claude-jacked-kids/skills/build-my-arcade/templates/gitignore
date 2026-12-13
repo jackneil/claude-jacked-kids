@@ -4,6 +4,8 @@
 
 # PRIVATE — never commit or deploy. Holds the Player Card + grown-up page.
 .jacked-kids/
+.jacked-kids-kit/
+.jacked-kids-setup
 
 # App data that an app saves to a FILE (rare — most apps use the browser's
 # own storage via AppStore, which is never a file). Anything an app writes to
