@@ -2,8 +2,6 @@ name: Jacked Kids desktop
 on:
   pull_request:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read

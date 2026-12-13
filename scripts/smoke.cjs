@@ -43,7 +43,7 @@ app.once('browser-window-created', (_, win) => {
     try {
       await wait("!document.querySelector('#welcome').hidden && document.querySelector('#loading').hidden");
       await capture('welcome');
-      await js("document.querySelector('[data-action=create]').click()");
+      await js("document.querySelector('[data-action=refresh]').click(); document.querySelector('[data-action=create]').click()");
       await wait("document.querySelector('#mode').textContent === 'On'");
       assert.equal(await js("document.querySelectorAll('[data-assistant]').length"), 4);
       await js("document.querySelector('[value=light]').click()");

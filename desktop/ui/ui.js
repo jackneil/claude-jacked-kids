@@ -9,7 +9,8 @@ const checks = {
 };
 
 let snapshot;
-let busy = false;
+let activeAction = null;
+let afterRefresh = null;
 let refreshPending = false;
 
 function showProject(project, assistants) {
@@ -96,12 +97,13 @@ function render({ projects, current, assistants, version, updates }) {
 
 async function run(action, value, background = false) {
   // A tray or updater event can arrive while a native folder picker is open.
-  if (busy) {
+  if (activeAction) {
     if (action === 'refresh') refreshPending = true;
+    else if (activeAction === 'refresh' && !afterRefresh) afterRefresh = { action, value };
     else if (snapshot) render(snapshot);
     return;
   }
-  busy = true;
+  activeAction = action;
   const failure = byId('failure');
   if (!background) {
     failure.hidden = true;
@@ -125,9 +127,14 @@ async function run(action, value, background = false) {
       failure.scrollIntoView({ block: 'nearest' });
     }
   } finally {
-    busy = false;
+    activeAction = null;
     document.body.removeAttribute('aria-busy');
-    if (refreshPending) {
+    // A focus refresh must never eat the first click in a newly opened window.
+    if (afterRefresh) {
+      const next = afterRefresh;
+      afterRefresh = null;
+      run(next.action, next.value);
+    } else if (refreshPending) {
       refreshPending = false;
       run('refresh', undefined, true);
     }
