@@ -125,6 +125,8 @@ test('local preview serves playable pages and protects private files', { timeout
 test('resume interrupted setup, allow a Card reset and check the kit before reactivation', t => {
   const { file, root, run } = fixture(t);
   fs.mkdirSync(root);
+  fs.writeFileSync(file('.jacked-kids-setup'), 'x'.repeat(100));
+  assert.match(run('on', 1), /Invalid setup ID/);
   fs.writeFileSync(file('.jacked-kids-setup'), require('node:crypto').randomUUID());
   run('on');
   fs.mkdirSync(file('.jacked-kids'));

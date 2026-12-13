@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Jacked Kids | Grown-up dashboard</title>
+  <link rel="stylesheet" href="ui.css">
+  <script src="ui.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" class="symbols">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 8v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H9l-2-3H4a1 1 0 0 0-1 1v2Z"/><path d="M3 10h18"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m7 5 12 7-12 7Z" fill="currentColor"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.2 6.3 6.8 1-5 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-4.9 6.8-1Z" fill="#ffce54"/></symbol>
+    <symbol id="dial" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="../icon.png" alt="" width="39" height="39">Jacked&nbsp;<span>Kids</span></div>
+      <span class="role">Grown-up dashboard</span>
+      <div class="actions">
+        <select id="projects" aria-label="Choose a project" hidden></select>
+        <button data-action="refresh" class="plain" title="Refresh projects and assistants">
+          <svg aria-hidden="true"><use href="#refresh"/></svg>Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="loading" role="status">Opening your dashboard…</p>
+    <p id="failure" role="alert" hidden></p>
+    <section id="welcome" hidden>
+      <div class="intro">
+        <div>
+          <h1 tabindex="-1">What will you<br>make <span>together?</span></h1>
+          <p>Start a project for each child. Their folder comes with a star-catching game, a checklist app and a buddy to help build the next idea.</p>
+          <div class="row">
+            <button class="primary" data-action="create"><svg aria-hidden="true"><use href="#plus"/></svg>Create a project</button>
+            <button data-action="add"><svg aria-hidden="true"><use href="#folder"/></svg>Open a folder</button>
+          </div>
+          <p class="hint">Choose a new, empty or existing Jacked Kids folder.</p>
+        </div>
+        <img class="art" src="arcade.svg" alt="">
+      </div>
+      <div class="tour">
+        <article><svg aria-hidden="true"><use href="#play"/></svg><h2>Play offline</h2><p>Open games and apps in a browser. No assistant is needed to play.</p></article>
+        <article><svg aria-hidden="true"><use href="#star"/></svg><h2>Build with AI</h2><p>Use Codex, Grok Build, Antigravity or Claude Code. Your assistant may need a paid account.</p></article>
+        <article><svg aria-hidden="true"><use href="#dial"/></svg><h2>Set the pace</h2><p>Choose how often to ask a learning question. Kids can always say “skip” and keep building.</p></article>
+      </div>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="row project">
+        <div>
+          <h1 id="name" tabindex="-1"></h1>
+          <p id="path" dir="auto"></p>
+        </div>
+        <div class="row">
+          <button data-action="create"><svg aria-hidden="true"><use href="#plus"/></svg>New project</button>
+          <button data-action="add"><svg aria-hidden="true"><use href="#folder"/></svg>Add folder</button>
+        </div>
+      </div>
+      <div class="panel controls">
+        <div>
+          <div class="row">
+            <h2 id="buddy-title">Building buddy</h2>
+            <button id="buddy" role="switch" aria-labelledby="buddy-title" aria-describedby="buddy-info"><span></span></button>
+            <strong id="mode"></strong>
+            <button id="recover-off" hidden>Turn off</button>
+            <button id="recover-on" hidden>Turn on</button>
+          </div>
+          <p id="buddy-info"></p>
+        </div>
+        <div class="row">
+          <button class="primary" data-action="hub"><svg aria-hidden="true"><use href="#play"/></svg>Open creations</button>
+          <button data-action="folder"><svg aria-hidden="true"><use href="#folder"/></svg>Show folder</button>
+        </div>
+      </div>
+      <p id="issue" role="alert" hidden></p>
+      <section class="panel" aria-labelledby="build-title">
+        <h2 id="build-title">Build together</h2>
+        <p id="build-help"></p>
+        <div id="assistants"></div>
+        <p id="missing" class="hint" hidden>Missing a tool? Install its command-line app, sign in and refresh. You can also open the project folder in the assistant yourself.</p>
+      </section>
+      <div class="details">
+        <section class="panel">
+          <h2 id="learning-title"><svg aria-hidden="true"><use href="#dial"/></svg>Learning checks</h2>
+          <fieldset aria-labelledby="learning-title" aria-describedby="learning-info">
+            <label><input type="radio" name="learning" value="off">Off</label>
+            <label><input type="radio" name="learning" value="light">Light</label>
+            <label><input type="radio" name="learning" value="normal">Normal</label>
+            <label><input type="radio" name="learning" value="strict">Strict</label>
+          </fieldset>
+          <p id="learning-info"></p>
+        </section>
+        <section class="panel">
+          <div class="row">
+            <h2><svg aria-hidden="true"><use href="#star"/></svg>Brain Wall</h2>
+            <strong id="points"></strong>
+          </div>
+          <p id="progress"></p>
+          <ul id="concepts" aria-label="Ideas learned"></ul>
+        </section>
+      </div>
+    </section>
+    <p class="notice">Build together and review permission requests. AI services may receive chats and file contents. The buddy’s instructions cannot enforce parental controls.</p>
+  </main>
+
+  <footer class="wrap row">
+    <span id="version"></span>
+    <label id="automatic-label" hidden><input type="checkbox" id="automatic">Download updates automatically</label>
+    <span role="status" id="update-info"></span>
+    <button id="update" class="plain" hidden>Check for updates</button>
+  </footer>
+  <p class="sr-only" id="status" role="status"></p>
+</body>
+</html>

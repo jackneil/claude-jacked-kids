@@ -6,12 +6,25 @@ Make a game or an app together in **Codex, Grok Build, Google Antigravity or Cla
 
 The buddy should build the whole thing, test it and show it to you. The first build is for playing. When you ask for an upgrade, the buddy might ask a quick Brain Boost like “Should the score remember just this turn or our best turn ever?” You can always say **skip**. Try “change it back” to undo an edit or “show my creations” to see everything.
 
-[Listen to the kids’ introduction](https://jackneil.github.io/claude-jacked-kids/audio/listen.html) · The grown-up recording describes the older Claude plugin. Use the setup below.
+[Listen to the kids’ introduction](docs/audio/listen.html) · [Family setup and downloads](https://jackneil.github.io/claude-jacked-kids/) · [User stories and acceptance checks](docs/family-plan.html)
 
-## Grown-up setup
+## Set up the desktop app
+
+1. A grown-up can download a published installer from [GitHub Releases](https://github.com/jackneil/claude-jacked-kids/releases). On Windows x64, run `Jacked-Kids-Setup.exe`. On a Mac with Apple silicon, open `Jacked-Kids-Mac.dmg` and drag Jacked Kids to Applications. If there is no published installer yet, use the source instructions below. The desktop app includes its runtime.
+2. Open **Jacked Kids**. Choose **Create a project**, name a new folder and keep it outside work folders and other children's projects. Give each child their own folder. **Open a folder** can also register an existing Jacked Kids project or initialize an empty folder.
+3. Select **Open creations** for offline play. To build together, install and sign into one of the four command-line assistants below. Refresh the dashboard, choose a detected assistant and review folder trust with your child. Accounts and subscriptions are separate. Follow the provider’s age rules. Have an adult operate the assistant for younger children.
+4. Pick a project from the menu to see its Brain Wall, adjust learning checks or toggle **Building buddy**. The dashboard displays concepts and points from the local Player Card. Use Refresh after a build. It does not need chat logs or account passwords.
+
+Closing the window leaves the app in the Windows tray or Mac menu bar. Use the robot icon to reopen it, open creations, switch the selected buddy on or off, or quit. **Off** takes effect in fresh chats for that project only. Existing conversations keep their instructions. Quitting the app leaves project settings in place.
+
+The installed app checks GitHub for updates at startup and every 12 hours. Clear **Download updates automatically** to opt out of future checks. Use **Check for updates** for a manual check and **Install and restart** to apply a downloaded version. Windows updates require a verified publisher signature. Mac updates require a signed application. Update checks do not upload project contents.
+
+To uninstall, first turn off the buddy in each project you want to deactivate. Quit from the tray or menu bar, then remove Jacked Kids in Windows Settings or move the Mac app to Trash. Keep your project folders. Local app preferences and the list of folders are saved in the Jacked Kids application data folder. The older global Claude plugin is managed separately.
+
+## Set up from source without the desktop app
 
 1. Use a computer with [Node.js](https://nodejs.org/) 22 or newer and a coding assistant you are allowed to use. Follow the provider’s age, account and supervision requirements. For younger kids, have an adult operate the assistant and let the kid direct the project.
-2. Download and extract this repository or clone it. Open Terminal or PowerShell in the extracted folder, where you see `jacked-kids.cjs`. Keep this copy for switching the buddy back on.
+2. Download and extract this repository or clone it. Open Terminal or PowerShell in the extracted folder, where you see `jacked-kids.cjs`. Keep this copy for managing the project.
 3. Run the following command. It creates a separate **My-Creations** folder next to this one. Choose a new name for each child. Setup refuses to overwrite a nonempty folder.
 
 ```sh
@@ -40,7 +53,7 @@ node jacked-kids.cjs on ../My-Creations
 
 **Off** removes the two generated instruction files. Games, apps, the private recipe library, learning history and browser saves stay put. Open a new chat to pick up a change. **Status** checks the project files only. It cannot clear an existing conversation, stop a preview or disable a separately installed plugin. Working in a different folder outside this arcade is enough for everyday adult use.
 
-The installer tracks its files by hash. If you edited an instruction file, move that file somewhere safe outside the project and retry. Re-enabling uses the same installer version. Never use a project from someone you do not trust.
+The installer tracks its files by hash. If you edited an instruction file, move that file somewhere safe outside the project and retry. Re-enabling after an upgrade adopts the new project rules and keeps the local recipe library. Never use a project from someone you do not trust.
 
 ### Coming from the older Claude plugin
 
@@ -59,3 +72,19 @@ Older arcade folders can also have a buddy block in their own CLAUDE.md between 
 The original Claude plugin stays under `plugins/claude-jacked-kids` for compatibility. Project mode combines the same buddy persona with `project-mode.md` and copies the ten recipes, concept cards, references and templates into `.jacked-kids-kit/guide`. The assistant reads these files directly. No global skills, plugins, model changes or approval changes are required.
 
 Run `node --test` from the installer folder. For a hands-on check in each assistant, ask for a game, a new app, an upgrade, “skip”, an undo and a request to publish. Confirm the result is playable, the initial build has no quiz, skipping still builds the upgrade, undo preserves saved data and publishing stays with the grown-up. Turn off and start a fresh chat to check that the project persona is gone.
+
+## Build and verify the desktop app
+
+Use Node.js 24 and npm. Run these commands from the repository root.
+
+```sh
+npm ci --ignore-scripts
+node node_modules/electron/install.js
+npm test
+npm run smoke
+npm start
+```
+
+The desktop smoke check uses a temporary Electron profile and simulated folder choices. To package a local test installer, use `npm run build:win` on Windows or `npm run build:mac` on Apple silicon. Outputs go into `dist/`. Local builds can be unsigned. Keep them for testing only.
+
+The desktop workflow builds both platforms on pull requests and manual runs. A version tag matching package.json, such as `v1.0.0`, requires signing credentials and prepares a GitHub release draft with installers, a Mac updater ZIP, block maps, SHA-256 checksums and updater metadata. Configure GitHub secrets `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` for Windows. Confirm the certificate matches the configured publisher, JackMD LLC. For Mac use `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Review the signed installers on clean systems before publishing. The family site only shows a download button for an uploaded asset on the latest stable release.

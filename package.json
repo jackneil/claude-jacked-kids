@@ -1,0 +1,64 @@
+{
+  "name": "jacked-kids",
+  "productName": "Jacked Kids",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A family dashboard for building and learning with coding assistants.",
+  "author": "Jack Neil",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "build:win": "electron-builder --win nsis --x64 --publish never",
+    "build:mac": "electron-builder --mac dmg zip --arm64 --publish never",
+    "smoke": "electron scripts/smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "build": {
+    "appId": "com.jackmd.jackedkids",
+    "asar": false,
+    "files": [
+      "desktop/**/*",
+      "plugins/**/*",
+      "jacked-kids.cjs",
+      "project-mode.md",
+      "package.json"
+    ],
+    "win": {
+      "icon": "desktop/icon.png",
+      "target": "nsis",
+      "artifactName": "Jacked-Kids-Setup.${ext}",
+      "signtoolOptions": {
+        "publisherName": "JackMD LLC"
+      }
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "icon": "desktop/icon.png",
+      "category": "public.app-category.education",
+      "artifactName": "Jacked-Kids-Mac.${ext}",
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Open the selected coding assistant in Terminal in your project folder."
+      },
+      "entitlements": "desktop/entitlements.plist"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "jackneil",
+      "repo": "claude-jacked-kids"
+    }
+  },
+  "overrides": {
+    "tar": "8.1.8"
+  }
+}

@@ -28,6 +28,30 @@ function stat(file) {
   return info;
 }
 
+function readJson(file, limit = 1024 * 1024) {
+  const info = stat(file);
+  if (!info) return undefined;
+  if (!info.isFile() || info.size > limit || info.nlink !== 1) {
+    throw new Error('Expected a small, private file: ' + path.basename(file));
+  }
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    throw new Error('Cannot read ' + path.basename(file) + '. Check the file before continuing.');
+  }
+}
+
+function saveJson(file, value) {
+  const tmp = file + '.' + randomUUID() + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600, flag: 'wx', flush: true });
+  try {
+    fs.renameSync(tmp, file);
+  } catch (error) {
+    fs.unlinkSync(tmp);
+    throw error;
+  }
+}
+
 function checkGuide(root) {
   const names = ['make-a-game', 'make-an-app', 'change-it', 'oops-go-back', 'play-it',
     'my-creations', 'about-me', 'teach-and-check', 'build-my-arcade', 'put-it-online'];
@@ -37,6 +61,9 @@ function checkGuide(root) {
   ]);
   stat(path.join(root, guide));
   for (const file of files) {
+    const [recipe, part] = file.split('/');
+    stat(path.join(root, guide, recipe));
+    if (part === 'reference') stat(path.join(root, guide, recipe, part));
     const info = stat(path.join(root, guide, file));
     if (!info?.isFile() || !info.size) throw new Error('Missing recipe: ' + file);
   }
@@ -49,6 +76,8 @@ function seed(root, instructions) {
     throw new Error('Choose a new or empty folder. Existing files were left alone.');
   }
   if (!stat(pending)) fs.writeFileSync(pending, randomUUID(), { flag: 'wx' });
+  const marker = stat(pending);
+  if (!marker?.isFile() || marker.nlink !== 1 || marker.size !== 36) throw new Error('Invalid setup ID.');
   const saveId = fs.readFileSync(pending, 'utf8');
   if (!/^[0-9a-f-]{36}$/.test(saveId)) throw new Error('Invalid setup ID.');
   const write = (name, data) => {
@@ -58,7 +87,12 @@ function seed(root, instructions) {
       dir = path.join(dir, part);
       if (!stat(dir)) fs.mkdirSync(dir);
     }
-    if (stat(dest) && fs.readFileSync(dest).equals(Buffer.from(data))) return;
+    const existing = stat(dest);
+    if (existing) {
+      if (existing.isFile() && existing.nlink === 1 && existing.size === Buffer.byteLength(data)
+          && fs.readFileSync(dest).equals(Buffer.from(data))) return;
+      throw new Error('Setup found a changed file. Keep your edits and choose a new folder: ' + name);
+    }
     fs.writeFileSync(dest, data, { flag: 'wx' });
   };
   function copy(src, name) {
@@ -83,30 +117,48 @@ function seed(root, instructions) {
   fs.unlinkSync(pending);
 }
 
-function run(command, folder) {
+function readReceipt(manifest) {
+  const { format, hashes } = readJson(manifest, 4096) || {};
+  if (format !== 1 || !entrypoints.every(name => /^[a-f0-9]{64}$/.test(hashes?.[name]))) {
+    throw new Error('Unrecognized Jacked Kids installation.');
+  }
+  return { format, hashes };
+}
+
+function run(command, folder, { create = true } = {}) {
   const root = path.resolve(folder);
   if (!stat(root)) {
-    if (command !== 'on') throw new Error('No such folder: ' + root);
+    if (command !== 'on' || !create) throw new Error('No such folder: ' + root);
     fs.mkdirSync(root, { recursive: true });
   }
   stat(path.join(root, '.jacked-kids-kit'));
   const manifest = path.join(root, receipt);
   const instructions = command === 'on' ? rules() : null;
   if (!stat(manifest)) {
-    if (command !== 'on') throw new Error('This folder has no Jacked Kids installation.');
-    const relative = path.relative(fs.realpathSync(plugin), fs.realpathSync(root));
+    if (command !== 'on' || !create) throw new Error('This folder has no Jacked Kids installation.');
+    const realRoot = fs.realpathSync(root);
+    // Nested arcades could still inherit a parent's instructions after switching off.
+    for (let parent = path.dirname(realRoot); parent !== path.dirname(parent); parent = path.dirname(parent)) {
+      if (fs.existsSync(path.join(parent, receipt))) {
+        throw new Error('Choose a folder outside the existing Jacked Kids project.');
+      }
+    }
+    const relative = path.relative(fs.realpathSync(plugin), realRoot);
     if (!path.isAbsolute(relative) && relative.split(path.sep)[0] !== '..') {
       throw new Error('Choose a folder outside the plugin.');
     }
     seed(root, instructions);
   }
 
-  const { format, hashes } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
-  if (format !== 1 || !hashes) throw new Error('Unrecognized Jacked Kids installation.');
+  const { format, hashes } = readReceipt(manifest);
   const present = [];
   for (const name of entrypoints) {
     const file = path.join(root, name);
-    if (!stat(file)) continue;
+    const info = stat(file);
+    if (!info) continue;
+    if (!info.isFile() || info.size > 256 * 1024 || info.nlink !== 1) {
+      throw new Error('Unexpected instruction file: ' + name);
+    }
     const bytes = fs.readFileSync(file);
     if (!bytes.toString().startsWith('<!-- Managed by jacked-kids.') || digest(bytes) !== hashes[name]) {
       throw new Error(name + ' was edited or replaced. Save your changes elsewhere and move this file out of the folder before retrying. Buddy may still be active.');
@@ -118,8 +170,14 @@ function run(command, folder) {
     for (const name of present) fs.unlinkSync(path.join(root, name));
     present.length = 0;
   } else if (command === 'on') {
-    if (entrypoints.some(name => digest(instructions[name]) !== hashes[name])) {
-      throw new Error('Use the original installer for this arcade or create a new folder with this version.');
+    // A newer installer may ship new rules. Adopt them only while off.
+    // Persist their hashes before activation so interrupted writes can resume.
+    const changed = entrypoints.some(name => digest(instructions[name]) !== hashes[name]);
+    if (changed && !present.length) {
+      for (const name of entrypoints) hashes[name] = digest(instructions[name]);
+      saveJson(manifest, { format, hashes });
+    } else if (changed && present.length < entrypoints.length) {
+      throw new Error('Turn the buddy off before enabling it with the updated app.');
     }
     for (const name of entrypoints) {
       if (!present.includes(name)) {
@@ -131,6 +189,12 @@ function run(command, folder) {
   const state = !present.length ? 'OFF' : present.length === entrypoints.length ? 'ON' : 'INCOMPLETE';
 
   if (state === 'INCOMPLETE') throw new Error('INCOMPLETE. Run on or off again to finish switching.');
+  return state.toLowerCase();
+}
+
+function printStatus(folder, value) {
+  const root = path.resolve(folder);
+  const state = value.toUpperCase();
   console.log('Jacked Kids project ' + state + ' in ' + root);
   if (state === 'ON') {
     console.log('Codex, Grok Build and Antigravity use AGENTS.md. Claude Code imports it from CLAUDE.md.');
@@ -140,11 +204,15 @@ function run(command, folder) {
   console.log('Changes apply to new chats only. Any global Claude plugin or notes are separate. See README for cleanup.');
 }
 
-const [command, folder, ...extra] = process.argv.slice(2);
-if (!['on', 'off', 'status'].includes(command) || !folder?.trim() || extra.length) {
-  console.log('Usage: node jacked-kids.cjs <on|off|status> <arcade-folder>');
-  process.exitCode = command === '--help' ? 0 : 1;
-} else {
-  try { run(command, folder); }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
+module.exports = { run, stat, readJson, saveJson, readReceipt };
+
+if (require.main === module) {
+  const [command, folder, ...extra] = process.argv.slice(2);
+  if (!['on', 'off', 'status'].includes(command) || !folder?.trim() || extra.length) {
+    console.log('Usage: node jacked-kids.cjs <on|off|status> <arcade-folder>');
+    process.exitCode = command === '--help' ? 0 : 1;
+  } else {
+    try { printStatus(folder, run(command, folder)); }
+    catch (error) { console.error(error.message); process.exitCode = 1; }
+  }
 }
