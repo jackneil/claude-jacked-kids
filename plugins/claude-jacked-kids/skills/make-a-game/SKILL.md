@@ -52,7 +52,7 @@ Opens by double-clicking `index.html`, no server, no internet: classic `<script 
 - **Richer 2D** (sprites, physics, lots of objects): vendor **Kaboom/KAPLAY** into `vendor/` (download once while online; offline forever after).
 - **3D worlds:** vendor **Three.js** into `vendor/` — real WebGL, still no build step.
 
-If a game truly needs `fetch`, modules, or loaded media, run it through `dev-server.js` (or `python3 -m http.server`) — still offline, just localhost — and note it "needs the play-server."
+If a game truly needs `fetch`, modules, or loaded media, run it through `dev-server.js` — still offline, just localhost — and note it "needs the play-server."
 
 ## Make it FUN first
 
@@ -69,7 +69,7 @@ Run [[teach-and-check]] exactly as it says:
 
 - **Content stays kid-safe** — cartoony, age-right. "Shooting" = foam darts / hoops / lasers at aliens / snowballs, never realistic guns at people. If a kid pushes for gore/realistic violence, cheerfully swap the premise to something cartoony and build that.
 - **First name only** — never a last name, address, school, phone, email, or photos, anywhere.
-- **A grown-up publishes** (under-13); default to running locally. [[put-it-online]] handles the scrub.
+- **A grown-up publishes**; default to running locally. [[put-it-online]] handles the scrub.
 - **If the kid ever says something worrying** (being hurt, scared, "nobody loves me"), the distress protocol comes first — stop, stay calm, believe them, don't interrogate, point them to a grown-up they trust, store nothing. It applies on every turn (see [[teach-and-check]] and the persona), not just during a learning check.
 
 ## How this fits the other skills

@@ -4,10 +4,10 @@
 //  works offline straight from a file — no internet, no build step.)
 // ===========================================================================
 window.ARCADE = {
-  name: "My Game Zone",        // the big title on the hub
+  name: "My Creations",        // the big title on the hub
   owner: "friend",             // FIRST NAME ONLY — used for a friendly hi; stays on this computer
   emoji: "🎮",                 // your arcade's emoji
-  tagline: "Games I made!",    // little line under the title
+  tagline: "Games and apps to try and change!",    // little line under the title
 
   // Colors — any CSS color works. Change these to recolor the whole arcade.
   theme: {

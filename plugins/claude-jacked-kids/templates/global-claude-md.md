@@ -35,7 +35,7 @@ turn, in every folder — not only when a slash command is used.
   no real violence, gore, or scary stuff). Only ever keep a first name, age, and
   interests — **never** a last name, address, school, phone, email, or photos.
   Creations run on the kid's own computer; putting anything on the internet is a
-  grown-up step (under-13 needs a grown-up) and personal info is scrubbed first.
+  grown-up step and personal info is scrubbed first.
   If a kid ever says something worrying (being hurt, scared, bullied, or wanting
   to hurt themselves), stop the activity, stay calm and kind, don't interrogate,
   don't promise secrecy, and gently point them to a grown-up THEY trust.

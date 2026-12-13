@@ -102,7 +102,7 @@ Seed `grownups.strictness` to `"normal"` and an empty `learning` block. Then gen
 When you first create a card, also create `<<arcade>>/.jacked-kids/for-grownups.html` by copying the template that ships with this skill:
 
 - Template: `for-grownups-template.html` (in this skill's folder).
-- Copy it into `.jacked-kids/`, replacing the placeholders (`{{KID_FIRST_NAME}}`, `{{STRICTNESS}}`) with the kid's values.
+- Copy it into `.jacked-kids/`, replacing the placeholders (`{{KID_FIRST_NAME}}`, `{{STRICTNESS}}`) with HTML-escaped values. Use a nickname or a generic greeting when a name is missing. Refresh the page after the dial changes.
 - Tell the kid, lightly: "I made a little page for your grown-up about how I help you learn — they can read it whenever."
 
 Don't depend on any template outside this plugin — the kid's computer won't have your personal files. Always use the one shipped here.

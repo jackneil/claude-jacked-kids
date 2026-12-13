@@ -56,7 +56,7 @@ the thing by hand using the layout above.
 - **Apps that hold personal info stay local.** A tracker, journal, or chore chart
   keeps its data on this machine by default; publishing is a grown-up step that
   scrubs identifying info first.
-- **A grown-up publishes** (for under-13). 13+ can publish themselves. Default to
+- **A grown-up publishes** at every age. Default to
   running things locally.
 - **If the kid says something worrying** (being hurt, scared of someone, abuse,
   bullying, "nobody loves me", wanting to disappear or self-harm) — this matters

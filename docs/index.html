@@ -1,20 +1,104 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>claude-jacked-kids</title>
-<style>
-  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;
-       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-       background:linear-gradient(160deg,#1a0f3a,#0e1230);color:#f3f0ff;text-align:center;padding:2rem}
-  a{color:#9ec5ff;font-size:1.2rem;font-weight:700;text-decoration:none}a:hover{text-decoration:underline}
-  h1{font-size:1.8rem;margin:0}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jacked Kids | Make games and apps together</title>
+  <meta name="description" content="Team up with a grown-up and a friendly AI coding buddy. Make a game, build an app and learn a little about how it works.">
+  <link rel="icon" href="img/icon.png">
+  <link rel="stylesheet" href="family.css">
+  <script defer src="downloads.js"></script>
 </head>
 <body>
-  <h1>🎮 Make Your Own Games &amp; Apps! 🛠️</h1>
-  <p><a href="audio/listen.html">🎧 Listen — what to do</a></p>
-  <p><a href="https://github.com/jackneil/claude-jacked-kids">📖 The full guide on GitHub</a></p>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top wrap">
+    <a class="brand" href="./"><img src="img/icon.png" width="46" height="46" alt="">Jacked Kids</a>
+    <nav aria-label="Main">
+      <a href="#for-families">For grown-ups</a>
+      <a class="listen" href="audio/listen.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h2v9H5a2 2 0 0 1-2-2zM21 14a2 2 0 0 0-2-2h-2v9h2a2 2 0 0 0 2-2z"/></svg>
+        Listen <span>to the guide</span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="welcome">
+      <div>
+        <h1 id="welcome">What will you <em>make</em> today?</h1>
+        <p>Tell your coding buddy about a game or an app you wish you had. Build it with a grown-up, try it out, then dream up the next change.</p>
+        <a class="button primary" href="#download">Get Jacked Kids
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-7-7 7 7 7-7"/></svg>
+        </a>
+      </div>
+      <figure>
+        <img src="img/building-games.jpg" alt="A kid at a laptop with a friendly robot, a race car and a tiny dinosaur" width="1200" height="669" fetchpriority="high">
+        <figcaption>“Can my dinosaur drive the race car?”</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap setup" id="download" aria-labelledby="setup-title">
+      <div>
+        <h2 id="setup-title">Set up your family computer</h2>
+        <p>Bring an installed coding assistant and your own account. Jacked Kids works with the command-line versions of <strong>Codex, Claude Code, Grok Build</strong> and <strong>Google Antigravity</strong>. Subscriptions are separate.</p>
+      </div>
+      <div class="downloads">
+        <h3>Windows x64 &amp; Mac with Apple silicon</h3>
+        <div class="actions">
+          <a id="windows" class="button yellow" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M2 4.6 10.6 3.4v8H2zM12 3.2 22 1.8v9.6H12zm-10 9.6h8.6v8L2 19.6zm10 0h10v9.6L12 21z"/></svg>
+            Windows x64
+          </a>
+          <a id="mac" class="button yellow" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>
+            Mac (Apple silicon)
+          </a>
+        </div>
+        <p id="availability" role="status">Check GitHub for Windows and Mac installers.</p>
+        <a href="https://github.com/jackneil/claude-jacked-kids/releases">All releases on GitHub</a>
+      </div>
+      <details>
+        <summary>Set up a project from source</summary>
+        <p>For grown-ups comfortable with a terminal, the project tool runs without the desktop dashboard. Use <a href="https://nodejs.org/">Node.js 22 or newer</a> and a copy of the <a href="https://github.com/jackneil/claude-jacked-kids">source files</a> containing <code>jacked-kids.cjs</code>. If you already have the files, you can set up the folder offline.</p>
+        <p>In Terminal or PowerShell, open the extracted folder and run this command to create a new folder next to it.</p>
+        <pre><code>node jacked-kids.cjs on ../My-Creations</code></pre>
+        <p>Open My-Creations in your coding assistant, review any trust prompts and start a fresh chat. Try “Hi buddy!” To play offline, open <code>index.html</code> in My-Creations.</p>
+        <p>Close the chat and run this from the same source folder to turn the buddy off for future chats. Use the first command to bring it back.</p>
+        <pre><code>node jacked-kids.cjs off ../My-Creations</code></pre>
+      </details>
+    </section>
+
+    <section class="family wrap" id="for-families" aria-labelledby="family-title">
+      <div>
+        <h2 id="family-title">From the first idea to the next “what if?”</h2>
+        <ol>
+          <li><h3>Give each kid a place to build</h3>
+            <p>In the desktop dashboard, create a project for each sibling. Open the starter game or checklist together. Both work offline.</p></li>
+          <li><h3>Pick an assistant together</h3>
+            <p>Choose an installed assistant and start a new chat in that project. Let your child direct the build. Try “Make the falling stars into tacos!”</p></li>
+          <li><h3>Switch back to grown-up work</h3>
+            <p>Find Jacked Kids in the system tray or menu bar. Turn off the buddy for that project and start a fresh chat. The creations and learning history stay put.</p></li>
+        </ol>
+      </div>
+      <aside>
+        <img src="img/learning.jpg" alt="A child and a robot looking at a bright idea" width="1200" height="669" loading="lazy">
+        <div>
+          <h3>What’s a Brain Boost?</h3>
+          <p>When a kid asks for an upgrade, the buddy might ask, “Should the game remember the last score or the best score?”</p>
+          <p>They can earn Brain Points or say “skip” and keep making things. You can adjust the questions or turn them off in the dashboard.</p>
+        </div>
+      </aside>
+    </section>
+    <section class="wrap privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Build side by side</h2>
+      <p>Grown-ups should supervise, handle approvals and follow the assistant’s age and account rules. For younger children, operate the assistant yourself. The buddy gives the AI instructions and cannot enforce parental controls.</p>
+      <p>Creations and learning history live in the project folder. The AI provider may receive messages and file contents. Keep personal details out of prompts and let a grown-up handle any sharing.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <strong>Jacked Kids</strong>
+    <a href="audio/listen.html">Kids’ audio guide</a>
+    <a href="https://github.com/jackneil/claude-jacked-kids">GitHub</a>
+  </footer>
 </body>
 </html>

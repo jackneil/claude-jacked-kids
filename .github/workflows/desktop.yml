@@ -1,0 +1,91 @@
+name: Jacked Kids desktop
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+          - os: macos-latest
+            platform: mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node node_modules/electron/install.js
+      - run: npm run smoke
+      - name: Build local test packages
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: npm run build:${{ matrix.platform }}
+      - name: Check release version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: node -e "if ('v' + require('./package.json').version !== process.env.GITHUB_REF_NAME) process.exit(1)"
+      - name: Sign Windows release
+        if: startsWith(github.ref, 'refs/tags/') && matrix.platform == 'win'
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          npm run build:win -- --config.forceCodeSigning=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $signature = Get-AuthenticodeSignature dist/Jacked-Kids-Setup.exe
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'JackMD LLC') {
+            throw 'A valid signature from the configured Windows publisher is required.'
+          }
+      - name: Sign and notarize Mac release
+        if: startsWith(github.ref, 'refs/tags/') && matrix.platform == 'mac'
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          npm run build:mac -- --config.forceCodeSigning=true
+          spctl --assess --type execute --verbose "dist/mac-arm64/Jacked Kids.app"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-${{ matrix.platform }}
+          if-no-files-found: error
+          path: |
+            dist/Jacked-Kids-Setup.exe
+            dist/Jacked-Kids-Mac.dmg
+            dist/Jacked-Kids-Mac.zip
+            dist/*.blockmap
+            dist/latest*.yml
+
+  draft:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: desktop-*
+          path: packages
+          merge-multiple: true
+      - name: Prepare draft with both installers and updater metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packages
+          for f in Jacked-Kids-Setup.exe Jacked-Kids-Mac.dmg Jacked-Kids-Mac.zip latest.yml latest-mac.yml; do test -s "$f"; done
+          sha256sum Jacked-Kids-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Jacked Kids $GITHUB_REF_NAME" --generate-notes ./*

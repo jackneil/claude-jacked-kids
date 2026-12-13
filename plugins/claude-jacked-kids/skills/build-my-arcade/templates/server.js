@@ -10,7 +10,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const ROOT = __dirname;
+const publicFile = require('./public-file.js');
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 
 const MIME = {
@@ -24,31 +24,13 @@ const MIME = {
   ".woff": "font/woff", ".woff2": "font/woff2", ".ico": "image/x-icon"
 };
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-  });
-}
-
 const server = http.createServer(function (req, res) {
-  let urlPath = decodeURIComponent(req.url.split("?")[0]);
-  if (urlPath === "/") urlPath = "/index.html";
-  const filePath = path.normalize(path.join(ROOT, urlPath));
-  // keep every request inside ROOT — the path.sep check stops sibling-dir escape
-  if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
-    res.writeHead(403); res.end("Forbidden"); return;
-  }
-  fs.stat(filePath, function (err, stat) {
-    let target = filePath;
-    if (!err && stat.isDirectory()) target = path.join(target, "index.html");
-    fs.readFile(target, function (err2, data) {
-      if (err2) {
-        res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-        res.end("<h1>404</h1><p>Not found: " + escapeHtml(urlPath) + "</p>"); return;
-      }
-      const type = MIME[path.extname(target).toLowerCase()] || "application/octet-stream";
-      res.writeHead(200, { "Content-Type": type }); res.end(data);
-    });
+  const target = publicFile(req.url);
+  if (!target) { res.writeHead(404); res.end("Not found"); return; }
+  fs.readFile(target, function (err, data) {
+    if (err) { res.writeHead(404); res.end("Not found"); return; }
+    const type = MIME[path.extname(target).toLowerCase()] || "application/octet-stream";
+    res.writeHead(200, { "Content-Type": type }); res.end(data);
   });
 });
 
