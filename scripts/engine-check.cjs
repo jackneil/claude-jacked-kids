@@ -118,8 +118,15 @@ app.once('browser-window-created', (_, win) => {
       // Late complaints count too.
       await pause(2000);
       assert.deepEqual(errors, []);
+      // Switching and adding accounts are writes, and the engine refuses a write it takes
+      // for a remote one with 403. One for an account that cannot exist must get past
+      // that to "no such account". It comes last, because the browser logs a 404 as an error.
+      const write = await inView("fetch('/api/auth/accounts/999999999', { method: 'PATCH', "
+        + "headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ is_active: true }) })"
+        + ".then(async answer => answer.status + ' ' + await answer.text())");
+      assert.match(write, /^404 .*No account with id=999999999/);
       console.log('ENGINE_OK: Jacked ' + version.current + ' downloaded, passed codesign, and its real dashboard opened in the '
-        + 'accounts window at ' + view.webContents.getURL() + ' with no errors.');
+        + 'accounts window at ' + view.webContents.getURL() + ' with no errors. A write from the window reached the accounts.');
       clearTimeout(timeout);
       app.quit();
     } catch (error) {
