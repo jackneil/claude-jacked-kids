@@ -29,6 +29,11 @@ jobs:
       - run: npm test
       - run: node node_modules/electron/install.js
       - run: npm run smoke
+      # By hand only: it downloads the real engine, and it fails in the hours between a
+      # Jacked release and the upload of its signed Mac build.
+      - name: Download, check and start the real Jacked engine
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'mac' && !startsWith(github.ref, 'refs/tags/')
+        run: node scripts/engine-check.cjs
       - name: Build local test packages
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: npm run build:${{ matrix.platform }}
