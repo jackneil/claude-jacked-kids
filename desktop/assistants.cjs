@@ -9,20 +9,41 @@ const tools = [
   { id: 'grok', name: 'Grok Build', local: 'Programs/grok' },
   { id: 'agy', name: 'Antigravity', local: 'agy/bin' }
 ];
+const isWord = value => typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(value);
+
+// True for the folder itself and everything below it.
+function inside(folder, file) {
+  const relative = path.relative(folder, file);
+  return !path.isAbsolute(relative) && relative.split(path.sep)[0] !== '..';
+}
+
+// Jacked can name more assistants than the table above. A name becomes a file name,
+// so drop anything that is not a plain word. Where to look stays our decision, and so
+// does what a built-in id starts. No real list is long.
+// A list with nothing usable in it must not take every launch button away.
+function roster(providers) {
+  if (!Array.isArray(providers) || providers.length > 16) return tools;
+  const named = providers.filter(item => isWord(item?.id) && isWord(item.bin)
+    && typeof item.name === 'string' && item.name.length <= 40)
+    .map(({ id, name, bin }) => tools.find(tool => tool.id === id)
+      || { id, name, bin, local: tools.find(tool => tool.id === bin)?.local });
+  return named.length ? named : tools;
+}
 
 // Desktop shortcuts often inherit a smaller PATH than an interactive shell.
 // Search trusted install locations, never the arcade or a relative PATH entry.
-function locate(id, folder, home = os.homedir(), env = process.env) {
-  const tool = tools.find(item => item.id === id);
+function locate(id, folder, home = os.homedir(), env = process.env, providers) {
+  const tool = [...tools, ...roster(providers)].find(item => item.id === id);
   if (!tool) throw new Error('Unknown assistant.');
+  const { local, bin = id } = tool;
   const windows = process.platform === 'win32';
-  const dirs = [path.join(home, '.local/bin'), path.join(home, '.' + id, 'bin')];
+  const dirs = [path.join(home, '.local/bin'), path.join(home, '.' + bin, 'bin')];
   if (windows) {
-    dirs.push(path.join(env.LOCALAPPDATA || path.join(home, 'AppData/Local'), tool.local),
-      path.join(env.APPDATA || path.join(home, 'AppData/Roaming'), 'npm'));
+    if (local) dirs.push(path.join(env.LOCALAPPDATA || path.join(home, 'AppData/Local'), local));
+    dirs.push(path.join(env.APPDATA || path.join(home, 'AppData/Roaming'), 'npm'));
   } else {
     dirs.push('/opt/homebrew/bin', '/usr/local/bin', '/usr/bin');
-    if (id === 'codex') dirs.push('/Applications/Codex.app/Contents/Resources');
+    if (bin === 'codex') dirs.push('/Applications/Codex.app/Contents/Resources');
     const nvm = path.join(home, '.nvm/versions/node');
     try {
       for (const version of fs.readdirSync(nvm).sort().reverse()) dirs.push(path.join(nvm, version, 'bin'));
@@ -32,13 +53,10 @@ function locate(id, folder, home = os.homedir(), env = process.env) {
   for (const directory of new Set(dirs)) {
     if (!path.isAbsolute(directory) || /^[\\/]{2}/.test(directory)) continue;
     for (const suffix of windows ? ['.exe', '.cmd'] : ['']) {
-      const candidate = path.join(directory, id + suffix);
+      const candidate = path.join(directory, bin + suffix);
       try {
         if (!fs.statSync(candidate).isFile()) continue;
-        if (folder) {
-          const relative = path.relative(folder, fs.realpathSync.native(candidate));
-          if (!path.isAbsolute(relative) && relative.split(path.sep)[0] !== '..') continue;
-        }
+        if (folder && inside(folder, fs.realpathSync.native(candidate))) continue;
         fs.accessSync(candidate, fs.constants.X_OK);
         return candidate;
       } catch { /* Try the next install location. */ }
@@ -46,12 +64,13 @@ function locate(id, folder, home = os.homedir(), env = process.env) {
   }
 }
 
-function detect(folder) {
-  return tools.map(({ id, name }) => ({ id, name, available: Boolean(locate(id, folder)) }));
+function detect(folder, providers) {
+  return roster(providers).map(({ id, name }) => (
+    { id, name, available: Boolean(locate(id, folder, undefined, undefined, providers)) }));
 }
 
-function launch(id, folder) {
-  const file = locate(id, folder);
+function launch(id, folder, providers) {
+  const file = locate(id, folder, undefined, undefined, providers);
   if (!file) throw new Error('Install this assistant and sign in, then refresh the dashboard.');
   // Only constant shell code. Paths travel as data, including apostrophes and spaces.
   let child;
@@ -83,4 +102,4 @@ function launch(id, folder) {
     }
   });
 }
-module.exports = { detect, launch, locate };
+module.exports = { detect, inside, launch, locate };

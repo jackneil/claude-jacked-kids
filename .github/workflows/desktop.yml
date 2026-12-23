@@ -29,14 +29,31 @@ jobs:
       - run: npm test
       - run: node node_modules/electron/install.js
       - run: npm run smoke
+      # By hand only: it downloads the real engine, and it fails in the hours between a
+      # Jacked release and the upload of its signed Mac build.
+      - name: Download, check and start the real Jacked engine
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'mac' && !startsWith(github.ref, 'refs/tags/')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          KIDS_SCREENSHOTS: engine-check
+        run: npm run engine-check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'mac' && !startsWith(github.ref, 'refs/tags/')
+        with:
+          name: engine-check
+          if-no-files-found: error
+          path: engine-check/*.png
       - name: Build local test packages
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: npm run build:${{ matrix.platform }}
       - name: Check release version
         if: startsWith(github.ref, 'refs/tags/')
         run: node -e "if ('v' + require('./package.json').version !== process.env.GITHUB_REF_NAME) process.exit(1)"
+      # Windows ships once a publisher certificate exists: set the repository
+      # variable WINDOWS_SIGNING to true with the two WIN_CSC secrets. Until
+      # then a tagged run releases the Mac build alone and never an unsigned exe.
       - name: Sign Windows release
-        if: startsWith(github.ref, 'refs/tags/') && matrix.platform == 'win'
+        if: startsWith(github.ref, 'refs/tags/') && matrix.platform == 'win' && vars.WINDOWS_SIGNING == 'true'
         env:
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
@@ -59,6 +76,7 @@ jobs:
           npm run build:mac -- --config.forceCodeSigning=true
           spctl --assess --type execute --verbose "dist/mac-arm64/Jacked Kids.app"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: matrix.platform == 'mac' || !startsWith(github.ref, 'refs/tags/') || vars.WINDOWS_SIGNING == 'true'
         with:
           name: desktop-${{ matrix.platform }}
           if-no-files-found: error
@@ -81,11 +99,16 @@ jobs:
           pattern: desktop-*
           path: packages
           merge-multiple: true
-      - name: Prepare draft with both installers and updater metadata
+      - name: Prepare draft with the signed installers and updater metadata
         env:
           GH_TOKEN: ${{ github.token }}
+          # The same test as the steps above use, so the two can never disagree.
+          WINDOWS_SIGNING: ${{ vars.WINDOWS_SIGNING == 'true' }}
         run: |
           cd packages
-          for f in Jacked-Kids-Setup.exe Jacked-Kids-Mac.dmg Jacked-Kids-Mac.zip latest.yml latest-mac.yml; do test -s "$f"; done
+          for f in Jacked-Kids-Mac.dmg Jacked-Kids-Mac.zip latest-mac.yml; do test -s "$f"; done
+          if [ "$WINDOWS_SIGNING" = "true" ]; then
+            for f in Jacked-Kids-Setup.exe latest.yml; do test -s "$f"; done
+          fi
           sha256sum Jacked-Kids-* > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Jacked Kids $GITHUB_REF_NAME" --generate-notes ./*

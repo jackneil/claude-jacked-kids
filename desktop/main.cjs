@@ -4,9 +4,11 @@ const { pathToFileURL } = require('node:url');
 const { createFamily } = require('./family.cjs');
 const assistants = require('./assistants.cjs');
 const { updates } = require('./updates.cjs');
+const { createAccounts } = require('./accounts.cjs');
+const { showAccounts, closeAccounts } = require('./accounts-window.cjs');
 
 const page = pathToFileURL(path.join(__dirname, 'ui/index.html')).href;
-let window, tray, family, releases, defaultDir;
+let window, tray, icon, family, releases, accounts, defaultDir;
 let quitting = false;
 
 function show() {
@@ -27,6 +29,7 @@ function snapshot() {
   tray.setToolTip('Jacked Kids · ' + title);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open Jacked Kids', click: show },
+    { label: 'Accounts and usage', click: () => trayAction('accounts') },
     { type: 'separator' },
     { label: title.replaceAll('&', '&&'), enabled: false },
     { label: 'Open creations', enabled: !!current, click: () => trayAction('hub') },
@@ -35,7 +38,16 @@ function snapshot() {
     { type: 'separator' },
     { label: 'Quit Jacked Kids', click: () => app.quit() }
   ]));
-  return { ...data, assistants: assistants.detect(current?.folder), version: app.getVersion(), updates: releases.state };
+  return { ...data, assistants: assistants.detect(current?.folder, accounts.providers), version: app.getVersion(),
+    updates: releases.state, accounts: accounts.state };
+}
+
+// Starting or downloading takes a while, so the dashboard follows accounts.state instead of waiting.
+async function openAccounts(setup) {
+  const port = await (setup ? accounts.setup() : accounts.open());
+  if (port) showAccounts(port, icon);
+  // The tray can ask while the dashboard is hidden. It explains what to do next.
+  else show();
 }
 
 async function trayAction(action, value) {
@@ -69,7 +81,7 @@ async function choose(create) {
 
 async function run(action, value) {
   switch (action) {
-    case 'refresh': break;
+    case 'refresh': void accounts.refresh(); break;
     case 'create': await choose(true); break;
     case 'add': await choose(false); break;
     case 'select': family.select(value); break;
@@ -84,10 +96,18 @@ async function run(action, value) {
     }
     case 'launch':
       if (family.snapshot().current?.state !== 'on') throw new Error('Turn on the buddy first.');
-      await assistants.launch(value, family.pathFor('folder'));
+      await assistants.launch(value, family.pathFor('folder'), accounts.providers);
       break;
-    case 'automatic': releases.automatic(value); break;
-    case 'check': void releases.check(); break;
+    case 'accounts': void openAccounts(false); break;
+    case 'accounts-setup': void openAccounts(true); break;
+    case 'automatic':
+      releases.automatic(value);
+      if (value) void accounts.update();
+      break;
+    case 'check':
+      void releases.check();
+      void accounts.update();
+      break;
     case 'update': releases.install(); break;
     default: throw new Error('Unknown dashboard action.');
   }
@@ -100,8 +120,9 @@ function start() {
   family = createFamily({ dataDir, defaultDir });
   releases = updates({ dataDir, changed,
     updater: app.isPackaged ? require('electron-updater').autoUpdater : null });
+  accounts = createAccounts({ dataDir, changed, left: closeAccounts, folders: family.folders });
 
-  const icon = nativeImage.createFromPath(path.join(__dirname, 'icon.png'));
+  icon = nativeImage.createFromPath(path.join(__dirname, 'icon.png'));
   tray = new Tray(icon.resize({ width: process.platform === 'darwin' ? 18 : 24 }));
   if (process.platform !== 'darwin') tray.on('click', show);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -130,7 +151,9 @@ function start() {
   window.once('ready-to-show', show);
   window.loadURL(page).catch(error => dialog.showErrorBox('Jacked Kids', error.message));
   function check() {
-    if (releases.state.automatic) void releases.check();
+    if (!releases.state.automatic) return;
+    void releases.check();
+    void accounts.update();
   }
   check();
   setInterval(check, 12 * 60 * 60 * 1000).unref();
@@ -143,7 +166,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('activate', show);
   // A native update may still fail after quitAndInstall returns.
   require('electron').autoUpdater.on('before-quit-for-update', () => { quitting = true; });
-  app.on('before-quit', () => { quitting = true; });
+  app.on('before-quit', () => {
+    quitting = true;
+    accounts?.stop();
+  });
   app.whenReady().then(start).catch(error => {
     dialog.showErrorBox('Jacked Kids could not start', error.message);
     app.quit();
