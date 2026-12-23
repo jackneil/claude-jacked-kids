@@ -35,7 +35,14 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && matrix.platform == 'mac' && !startsWith(github.ref, 'refs/tags/')
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/engine-check.cjs
+          KIDS_SCREENSHOTS: engine-check
+        run: npm run engine-check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'mac' && !startsWith(github.ref, 'refs/tags/')
+        with:
+          name: engine-check
+          if-no-files-found: error
+          path: engine-check/*.png
       - name: Build local test packages
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: npm run build:${{ matrix.platform }}

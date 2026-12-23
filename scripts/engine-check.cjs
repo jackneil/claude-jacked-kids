@@ -1,31 +1,35 @@
-// The one check the pretend engine of the smoke test cannot make: download the real,
-// published Jacked, let codesign judge it, start it and ask it who it is.
+// The one check the pretend engine of the smoke test cannot make: press "Set up accounts"
+// for real. It downloads the published Jacked, lets codesign judge it, starts it and reads
+// the real dashboard inside the accounts window.
 // Mac with Apple silicon only. Run it by hand: it needs the network and about 130 MB,
 // and it fails while the latest Jacked release has no signed Mac build.
 //
-//   node scripts/engine-check.cjs
+//   npm run engine-check
+const { app, dialog, shell } = require('electron');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { setTimeout: pause } = require('node:timers/promises');
 
 if (process.platform !== 'darwin' || process.arch !== 'arm64') {
   console.log('SKIP: the engine is downloaded on a Mac with Apple silicon only.');
   process.exit(0);
 }
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'kids-engine-'));
+const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'kids-engine-')));
 // The engine keeps its accounts under the home folder. A throwaway one leaves this
 // machine's own Jacked, if it has one, alone. The engine inherits it from this process.
 process.env.HOME = path.join(work, 'home');
 fs.mkdirSync(process.env.HOME);
-fs.mkdirSync(path.join(work, 'data'));
-
+app.setPath('userData', path.join(work, 'profile'));
 // The engine must not inherit a token, so it leaves the environment here.
 const token = process.env.GITHUB_TOKEN;
 delete process.env.GITHUB_TOKEN;
+const screenshots = process.env.KIDS_SCREENSHOTS;
 
-const { createAccounts } = require('../desktop/accounts.cjs');
+dialog.showErrorBox = (title, error) => { console.error(title, error); app.exit(1); };
+shell.openExternal = async () => {};
 
 // The app tells a family only that the download failed. This check says where.
 // Machines that share an address, like the runners, can be refused by the releases
@@ -48,50 +52,82 @@ async function traced(url, options) {
   }
   return response;
 }
+const engine = require('../desktop/accounts.cjs');
+const { createAccounts } = engine;
+// No engine of this machine: the downloaded copy is the one under test.
+engine.createAccounts = options => createAccounts({ ...options, installed: [], fetch: traced });
 
-const read = async (port, route) => {
-  const response = await fetch('http://127.0.0.1:' + port + route, { signal: AbortSignal.timeout(15 * 1000) });
-  assert.equal(response.status, 200, route);
-  return response;
-};
+// Anything either window complains about fails the check.
+const errors = [];
+const windows = [];
+app.on('browser-window-created', (_, created) => {
+  windows.push(created);
+  created.webContents.on('console-message', (event, level, message) => {
+    if ([3, 'error'].includes(event.level ?? level)) errors.push(event.message ?? message);
+  });
+  created.webContents.on('did-fail-load', (_event, _code, reason, url, main) => {
+    if (main) errors.push('did not load: ' + reason + ' ' + url);
+  });
+});
 
-(async () => {
-  let seen = '';
-  const accounts = createAccounts({
-    dataDir: path.join(work, 'data'),
-    // No engine of this machine: the downloaded copy is the one under test.
-    installed: [],
-    fetch: traced,
-    changed() {
-      const line = accounts.state.state + ': ' + accounts.state.message;
-      if (line !== seen) console.log(seen = line);
+const timeout = setTimeout(() => { console.error('ENGINE_FAIL: timed out'); app.exit(1); }, 10 * 60 * 1000);
+app.once('quit', () => {
+  try { fs.rmSync(work, { recursive: true, force: true, maxRetries: 3 }); }
+  catch { /* The engine can hold its files for a few seconds more. */ }
+});
+app.once('browser-window-created', (_, win) => {
+  win.webContents.once('did-finish-load', async () => {
+    const js = code => win.webContents.executeJavaScript(code);
+    const button = () => js("document.querySelector('#accounts-open').textContent");
+    const info = () => js("document.querySelector('#accounts-info').innerText");
+    async function until(read, wanted, limit) {
+      for (const end = Date.now() + limit; Date.now() < end; await pause(200)) {
+        if (await read() === wanted) return;
+      }
+      throw new Error('Waited for ' + JSON.stringify(wanted) + ', got ' + JSON.stringify(await read()));
+    }
+    try {
+      await until(() => js("!document.querySelector('#welcome').hidden && document.querySelector('#loading').hidden"), true, 20000);
+      await until(button, 'Open accounts', 5000);
+      await js("document.querySelector('#accounts-open').click()");
+      await until(button, 'Set up accounts', 20000);
+      await js("document.querySelector('#accounts-open').click()");
+      let view;
+      for (const end = Date.now() + 8 * 60 * 1000; !(view = windows.find(item => item !== win)); await pause(500)) {
+        if (await button() === 'Try again' || Date.now() > end) throw new Error('No accounts window: ' + await info());
+      }
+      const inView = code => view.webContents.executeJavaScript(code, true);
+      while (view.webContents.isLoading()) await pause(100);
+      assert.match(view.webContents.getURL(), /^http:\/\/127\.0\.0\.1:\d+\/#accounts$/);
+      assert.equal(view.getTitle(), 'Jacked Kids | Accounts and usage');
+      await until(() => inView("document.body.innerText.includes('No accounts connected')"), true, 30000);
+      assert.equal(await inView("document.querySelector('[data-hosted=\"1\"]') !== null"), true);
+      const version = await inView("fetch('/api/version').then(answer => answer.json())");
+      assert.equal(version.hosted, true);
+      const { providers } = await inView("fetch('/api/providers').then(answer => answer.json())");
+      assert.deepEqual(providers.map(item => item.id).sort(), ['antigravity', 'claude', 'codex', 'grok']);
+      assert.match(await info(), /running on this computer/);
+      if (screenshots) {
+        fs.mkdirSync(screenshots, { recursive: true });
+        const debug = view.webContents.debugger;
+        debug.attach();
+        const image = await debug.sendCommand('Page.captureScreenshot', { format: 'png' });
+        debug.detach();
+        fs.writeFileSync(path.join(screenshots, 'real-accounts.png'), Buffer.from(image.data, 'base64'));
+      }
+      // Late complaints count too.
+      await pause(2000);
+      assert.deepEqual(errors, []);
+      console.log('ENGINE_OK: Jacked ' + version.current + ' downloaded, passed codesign, and its real dashboard opened in the '
+        + 'accounts window at ' + view.webContents.getURL() + ' with no errors.');
+      clearTimeout(timeout);
+      app.quit();
+    } catch (error) {
+      console.error('ENGINE_FAIL: ' + await button().catch(() => '') + ': ' + await info().catch(() => ''));
+      console.error(error);
+      if (errors.length) console.error(errors);
+      app.exit(1);
     }
   });
-  try {
-    assert.equal(await accounts.open(), undefined);
-    assert.equal(accounts.state.state, 'missing');
-    const port = await accounts.setup();
-    assert.equal(accounts.state.state, 'ready', accounts.state.message);
-    assert.equal(accounts.state.managed, true);
-
-    const version = await (await read(port, '/api/version')).json();
-    assert.equal(version.hosted, true);
-    const { providers } = await (await read(port, '/api/providers')).json();
-    assert.deepEqual(providers.map(item => item.id).sort(), ['antigravity', 'claude', 'codex', 'grok']);
-    assert.match(await (await read(port, '/')).text(), /data-hosted="1"/);
-    const { version: recorded } = JSON.parse(fs.readFileSync(path.join(work, 'data/engine/engine.json'), 'utf8'));
-    assert.equal(recorded, version.current);
-
-    await accounts.stop();
-    await assert.rejects(fetch('http://127.0.0.1:' + port + '/api/health', { signal: AbortSignal.timeout(3000) }));
-    console.log('ENGINE_OK: Jacked ' + version.current + ' downloaded, passed codesign, served the hosted dashboard on port '
-      + port + ' and stopped.');
-  } catch (error) {
-    await accounts.stop();
-    console.error('ENGINE_FAIL: ' + accounts.state.state + ': ' + accounts.state.message);
-    console.error(error);
-    process.exitCode = 1;
-  } finally {
-    fs.rmSync(work, { recursive: true, force: true, maxRetries: 3 });
-  }
-})();
+});
+require('../desktop/main.cjs');
