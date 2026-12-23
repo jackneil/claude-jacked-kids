@@ -21,6 +21,12 @@ The installed app checks GitHub for updates at startup and every 12 hours. Clear
 
 To uninstall, first turn off the buddy in each project you want to deactivate. Quit from the tray or menu bar, then remove Jacked Kids in Windows Settings or move the Mac app to Trash. Keep your project folders. Local app preferences and the list of folders are saved in the Jacked Kids application data folder. The older global Claude plugin is managed separately.
 
+## Accounts and usage
+
+Choose **Open accounts** in the dashboard, or **Accounts and usage** in the tray or menu bar, to see how much of each subscription is left and to switch accounts. This part is for grown-ups. It is powered by [Jacked](https://github.com/jackneil/claude-jacked), a separate app from the same maker. If Jacked is already on the computer, Jacked Kids uses it. If not, on a Mac with Apple silicon, **Set up accounts** downloads Jacked once, about 130 MB, and checks its publisher signature before running it. On Windows, install [Jacked](https://github.com/jackneil/claude-jacked/releases) first, then choose **Open accounts**.
+
+Account sign-ins stay on this computer. Jacked looks after them, and Jacked Kids does not read them. The downloaded Mac copy runs only while Jacked Kids is open, follows your **Download updates automatically** choice and is kept in the `engine` folder of the Jacked Kids application data folder.
+
 ## Set up from source without the desktop app
 
 1. Use a computer with [Node.js](https://nodejs.org/) 22 or newer and a coding assistant you are allowed to use. Follow the provider’s age, account and supervision requirements. For younger kids, have an adult operate the assistant and let the kid direct the project.
@@ -87,4 +93,6 @@ npm start
 
 The desktop smoke check uses a temporary Electron profile and simulated folder choices. To package a local test installer, use `npm run build:win` on Windows or `npm run build:mac` on Apple silicon. Outputs go into `dist/`. Local builds can be unsigned. Keep them for testing only.
 
-The desktop workflow builds both platforms on pull requests and manual runs. Manually dispatching the workflow on a version tag matching package.json, such as `v1.0.0`, requires signing credentials and prepares a GitHub release draft with installers, a Mac updater ZIP, block maps, SHA-256 checksums and updater metadata. Configure GitHub secrets `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` for Windows. Confirm the certificate matches the configured publisher, JackMD LLC. For Mac use `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Review the signed installers on clean systems before publishing. The family site only shows a download button for an uploaded asset on the latest stable release.
+Account and credential code belongs in Jacked, not here: `desktop/accounts.cjs` only finds, downloads and starts it, and the tests and smoke check use a pretend one.
+
+The desktop workflow builds both platforms on pull requests and manual runs. Manually dispatching the workflow on a version tag matching package.json, such as `v1.1.0`, requires signing credentials and prepares a GitHub release draft with installers, a Mac updater ZIP, block maps, SHA-256 checksums and updater metadata. A tagged run releases the Mac build alone, and never an unsigned Windows installer, until the repository variable `WINDOWS_SIGNING` is set to `true`. Set it together with the GitHub secrets `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` for Windows. Confirm the certificate matches the configured publisher, JackMD LLC. For Mac use `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Review the signed installers on clean systems before publishing. The family site only shows a download button for an uploaded asset on the latest stable release.

@@ -125,7 +125,9 @@ function createFamily({ dataDir, defaultDir }) {
     return snapshot();
   }
 
-  return { add, select, setBuddy, setLearning, snapshot, pathFor };
+  const folders = () => family.projects.map(item => item.folder);
+
+  return { add, select, setBuddy, setLearning, snapshot, pathFor, folders };
 }
 
 module.exports = { createFamily };

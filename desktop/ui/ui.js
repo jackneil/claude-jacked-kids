@@ -7,6 +7,10 @@ const checks = {
   normal: 'One quick question about a new idea before an upgrade. Skipping is always okay.',
   strict: 'Quick questions plus occasional reviews of earlier ideas. Kids can still skip.'
 };
+const accountLabels = {
+  starting: 'Starting...', missing: 'Set up accounts', downloading: 'Downloading...',
+  unsupported: 'Try again', error: 'Try again'
+};
 
 let snapshot;
 let activeAction = null;
@@ -72,7 +76,16 @@ function showProject(project, assistants) {
   }
 }
 
-function render({ projects, current, assistants, version, updates }) {
+function showAccounts({ state, message }) {
+  const button = byId('accounts-open');
+  byId('accounts').hidden = false;
+  byId('accounts-info').textContent = message;
+  button.textContent = accountLabels[state] || 'Open accounts';
+  // A disabled button would drop keyboard focus while the parent waits.
+  button.setAttribute('aria-disabled', String(state === 'starting' || state === 'downloading'));
+}
+
+function render({ projects, current, assistants, version, updates, accounts }) {
   byId('loading').hidden = true;
   byId('welcome').hidden = Boolean(current);
   byId('dashboard').hidden = !current;
@@ -85,6 +98,7 @@ function render({ projects, current, assistants, version, updates }) {
     select.append(option);
   }
   if (current) showProject(current, assistants);
+  showAccounts(accounts);
   byId('version').textContent = 'v' + version;
   byId('automatic-label').hidden = false;
   byId('automatic').checked = updates.automatic;
@@ -151,5 +165,9 @@ byId('recover-on').addEventListener('click', () => run('buddy', true));
 document.querySelector('fieldset').addEventListener('change', event => run('learning', event.target.value));
 byId('automatic').addEventListener('change', event => run('automatic', event.target.checked));
 byId('update').addEventListener('click', () => run(snapshot.updates.ready ? 'update' : 'check'));
+byId('accounts-open').addEventListener('click', event => {
+  if (event.currentTarget.getAttribute('aria-disabled') === 'true') return;
+  run(snapshot.accounts.setup ? 'accounts-setup' : 'accounts');
+});
 window.kids.onChange(() => run('refresh', undefined, true));
 run('refresh');

@@ -51,7 +51,7 @@ select { max-width: 30vw; text-overflow: ellipsis; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 button:hover:enabled, select:hover { background: #f2fbf8; border-color: var(--teal); }
 button:active:enabled { background: var(--mint); }
-button:disabled { cursor: default; color: #5c6e7b; background: #f4f6f5; border-color: var(--border); }
+button:disabled, button[aria-disabled=true], button[aria-disabled=true]:hover { cursor: default; color: #5c6e7b; background: #f4f6f5; border-color: var(--border); }
 button.primary { background: var(--teal); color: white; border-color: var(--teal); }
 button.primary:hover:enabled { background: #054e49; }
 .plain { border-color: transparent; background: transparent; color: var(--teal); padding-inline: 7px; }
@@ -88,6 +88,11 @@ h1:focus { outline: none; }
 #assistants button:disabled { border-color: var(--border); }
 #assistants span { font-size: 13px; font-weight: 500; }
 #assistants button:enabled span { color: var(--teal); }
+#accounts { display: flex; align-items: center; gap: 15px; margin-top: 14px; }
+#accounts > div { flex: 1; }
+#accounts-info { color: var(--ink); }
+#accounts-open { flex-shrink: 0; border-color: #8dbfb6; }
+#accounts-open[aria-disabled=true] { border-color: var(--border); }
 .details { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .details > section { min-width: 0; }
 .details svg { width: 22px; height: 22px; }
