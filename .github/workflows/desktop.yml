@@ -43,6 +43,10 @@ jobs:
           name: engine-check
           if-no-files-found: error
           path: engine-check/*.png
+      # By hand only: what a parent downloads today, on a Mac that never saw the signing key.
+      - name: Install and start the published Mac download
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'mac' && !startsWith(github.ref, 'refs/tags/')
+        run: bash scripts/check-release-mac.sh
       - name: Build local test packages
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: npm run build:${{ matrix.platform }}
