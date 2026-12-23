@@ -21,7 +21,33 @@ process.env.HOME = path.join(work, 'home');
 fs.mkdirSync(process.env.HOME);
 fs.mkdirSync(path.join(work, 'data'));
 
+// The engine must not inherit a token, so it leaves the environment here.
+const token = process.env.GITHUB_TOKEN;
+delete process.env.GITHUB_TOKEN;
+
 const { createAccounts } = require('../desktop/accounts.cjs');
+
+// The app tells a family only that the download failed. This check says where.
+// Machines that share an address, like the runners, can be refused by the releases
+// list. Only then is the question asked again with the token of the workflow.
+async function traced(url, options) {
+  const { host, origin, pathname } = new URL(url);
+  if (host.startsWith('127.0.0.1')) return fetch(url, options);
+  let response;
+  try { response = await fetch(url, options); }
+  catch (error) {
+    console.log('  ' + origin + pathname + ' -> ' + (error.cause?.code || error.name));
+    throw error;
+  }
+  console.log('  ' + origin + pathname + ' -> HTTP ' + response.status);
+  if (token && host === 'api.github.com' && [403, 429].includes(response.status)) {
+    console.log('  refused without a sign-in; asking again with the workflow token');
+    await response.body?.cancel();
+    response = await fetch(url, { ...options, headers: { ...options.headers, Authorization: 'Bearer ' + token } });
+    console.log('  ' + origin + pathname + ' -> HTTP ' + response.status);
+  }
+  return response;
+}
 
 const read = async (port, route) => {
   const response = await fetch('http://127.0.0.1:' + port + route, { signal: AbortSignal.timeout(15 * 1000) });
@@ -35,6 +61,7 @@ const read = async (port, route) => {
     dataDir: path.join(work, 'data'),
     // No engine of this machine: the downloaded copy is the one under test.
     installed: [],
+    fetch: traced,
     changed() {
       const line = accounts.state.state + ': ' + accounts.state.message;
       if (line !== seen) console.log(seen = line);
